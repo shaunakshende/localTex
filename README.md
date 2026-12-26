@@ -1,5 +1,7 @@
 <img src="Resources/logo.svg" width="112" alt="localTex logo">
 
+See website [here](https://shaunakshende.github.io/localTex/).
+
 # localTex
 
 A small LaTeX editor for the Mac, Ubuntu and Windows: files on the left, text in the middle, PDF on the right.
