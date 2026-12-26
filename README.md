@@ -5,6 +5,8 @@
 A small LaTeX editor for the Mac, Ubuntu and Windows: files on the left, text in the middle, PDF on the right.
 Everything stays on your computer.
 
+![localTex with a sample resume: files, LaTeX source, two terminals, and the finished PDF](docs/screenshot-resume.png)
+
 ## Download
 
 Get it from [the website](https://shaunakshende.github.io/localTex/) or [the releases page](https://github.com/shaunakshende/localTex/releases).
