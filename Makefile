@@ -44,14 +44,16 @@ $(TERM_LIB):
 	  $(SWIFTC) -O -wmo -parse-as-library -suppress-warnings -module-name SwiftTerm -emit-module -emit-module-path SwiftTerm.swiftmodule \
 	    -emit-library -static -o libSwiftTerm.a @files.txt
 
-$(APP): $(TERM_LIB) $(SOURCES) Resources/Info.plist build/AppIcon.icns Makefile
+$(APP): $(TERM_LIB) $(SOURCES) $(wildcard Licenses/*) Resources/Info.plist build/AppIcon.icns Makefile
 	@test -x "$(TECTONIC)" || { echo "Tectonic not found. Try: brew install tectonic" >&2; exit 1; }
 	rm -rf $@
 	mkdir -p $@/Contents/MacOS $@/Contents/Resources $@/Contents/Helpers
 	$(SWIFTC) -O -o $@/Contents/MacOS/localTex $(SOURCES) -I "$(TERM_DIR)" -L "$(TERM_DIR)" -lSwiftTerm
 	cp Resources/Info.plist $@/Contents/
 	cp build/AppIcon.icns $@/Contents/Resources/
-	cp "$(TERM_DIR)/source/LICENSE" $@/Contents/Resources/SwiftTerm-LICENSE.txt
+	mkdir $@/Contents/Resources/Licenses
+	cp LICENSE Licenses/README.md Licenses/Tectonic.txt $@/Contents/Resources/Licenses/
+	cp "$(TERM_DIR)/source/LICENSE" $@/Contents/Resources/Licenses/SwiftTerm.txt
 	cp -L "$(TECTONIC)" $@/Contents/Helpers/tectonic
 	codesign --force --sign - $@/Contents/Helpers/tectonic
 	codesign --force --sign - $@

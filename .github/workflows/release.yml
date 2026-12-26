@@ -1,0 +1,115 @@
+# Builds the downloads for every system.
+# - Pushing a tag such as v1.0 builds them and puts them in a DRAFT release. Nobody else sees it until you publish it.
+# - "Run workflow" on the Actions page only builds and tests them, without making a release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the version in the code
+        if: github.ref_type == 'tag'
+        run: |
+          grep -A1 CFBundleShortVersionString Resources/Info.plist | grep -F "<string>${GITHUB_REF_NAME#v}</string>"
+          grep -Fx "VERSION = \"${GITHUB_REF_NAME#v}\"" Qt/build.py
+
+  mac:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            name: apple-silicon
+            tectonic: aarch64
+            sha256: a3f1cac7c5678f01661a92212f58480ae3b0634115d880dbc59e2953ded45667
+          - os: macos-15-intel
+            name: intel
+            tectonic: x86_64
+            sha256: 7c90ef5b6ddb1eb1937e4337add5237b79338e4b9676459fa91187d24d6cdf80
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get Tectonic
+        run: |
+          curl -fsSL "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-${{ matrix.tectonic }}-apple-darwin.tar.gz" -o "$RUNNER_TEMP/tectonic.tar.gz"
+          echo "${{ matrix.sha256 }}  $RUNNER_TEMP/tectonic.tar.gz" | shasum -a 256 -c -
+          mkdir -p ~/.local/bin
+          tar xzf "$RUNNER_TEMP/tectonic.tar.gz" -C ~/.local/bin tectonic
+      - run: make test
+      - run: make
+      - run: mv build/localTex.dmg localTex-mac-${{ matrix.name }}.dmg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-${{ matrix.name }}
+          path: localTex-mac-*.dmg
+          if-no-files-found: error
+
+  ubuntu:
+    needs: version
+    runs-on: ubuntu-22.04 # the oldest supported, so the package also works on newer ones
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install what the build needs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make binutils python3-dev python3-venv libegl1 libgl1 libfontconfig1 libdbus-1-3 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 xvfb
+      - run: make linux
+      - name: Install the package and start the app
+        run: |
+          sudo apt-get install -y ./build/localtex_*.deb
+          xvfb-run -a localtex --check
+      - run: mv build/localtex_*.deb localTex-ubuntu.deb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ubuntu
+          path: localTex-ubuntu.deb
+          if-no-files-found: error
+
+  windows:
+    needs: version
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python Qt/build.py
+      - run: mv build/localTex-windows.zip localTex-windows.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: localTex-windows.zip
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [mac, ubuntu, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - name: Make a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd files
+          sha256sum localTex-* | tee checksums.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes --title "localTex ${GITHUB_REF_NAME#v}" localTex-* checksums.txt

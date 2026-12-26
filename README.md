@@ -5,7 +5,12 @@
 A small LaTeX editor for the Mac, Ubuntu and Windows: files on the left, text in the middle, PDF on the right.
 Everything stays on your computer.
 
-## Install on a Mac
+## Download
+
+Get it from [the website](https://shaunakshende.github.io/localTex/) or [the releases page](https://github.com/shaunakshende/localTex/releases).
+You don't need the source code. To build it yourself, read on.
+
+## Build on a Mac
 
 ```sh
 make        # builds build/localTex.dmg
@@ -18,17 +23,17 @@ Building needs Apple's command line tools (`xcode-select --install`) and
 [Tectonic](https://tectonic-typesetting.github.io) (`brew install tectonic`), which is copied into the app. The app runs on macOS 13
 or later, on the same kind of processor as the Mac that built it.
 
-## Install on Ubuntu
+## Build on Ubuntu
 
 Needs Ubuntu 22.04 or later (24.04 on ARM) and Python 3.10 to 3.14. Build on the oldest Ubuntu you want to support.
 
 ```sh
-sudo apt install make python3-venv libegl1 libgl1 libfontconfig1 libdbus-1-3 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0
+sudo apt install make binutils python3-dev python3-venv libegl1 libgl1 libfontconfig1 libdbus-1-3 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0
 make linux                                 # builds build/localtex_1.0_amd64.deb
 sudo apt install ./build/localtex_1.0_*.deb
 ```
 
-## Install on Windows
+## Build on Windows
 
 Needs Windows 10 or later and Python 3.10 to 3.14 from [python.org](https://www.python.org).
 
@@ -81,4 +86,10 @@ The logo is `Resources/logo.svg`. The Mac icon is made from it; `Qt/icon.png` is
 ## License
 
 [MIT](LICENSE). Tectonic, Qt and [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), which the built
-packages include, have their own licenses.
+packages include, have their own licenses; see [Licenses](Licenses/README.md).
+
+## Making a release
+
+1. Set the version in `Resources/Info.plist` and `VERSION` in `Qt/build.py`.
+2. Push a matching tag, such as `git tag v1.1 && git push origin v1.1`. GitHub builds and tests every download.
+3. Check the draft on the releases page, then publish it. The website, in `docs/`, always links to the newest release.

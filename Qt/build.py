@@ -92,6 +92,8 @@ def bundle(tool):
         "--workpath", WORK / "pyinstaller", "--specpath", WORK, HERE / "app.py")
     folder = WORK / "dist" / "localTex"
     shutil.copy2(tool, folder / "_internal" / tool.name)
+    shutil.copytree(HERE.parent / "Licenses", folder / "Licenses", dirs_exist_ok=True)
+    shutil.copy(HERE.parent / "LICENSE", folder / "Licenses")
     environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
     environment.pop("LOCALTEX_TECTONIC", None)
     run(folder / ("localTex.exe" if WINDOWS else "localTex"), "--check", env=environment, timeout=60)
