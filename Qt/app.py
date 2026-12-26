@@ -1,4 +1,4 @@
-"""locaTex for Ubuntu and Windows: files on the left, text in the middle, PDF on the right."""
+"""localTex for Ubuntu and Windows: files on the left, text in the middle, PDF on the right."""
 import html
 import os
 import re
@@ -16,6 +16,8 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, 
                                QSplitter, QStackedWidget, QTextBrowser, QToolButton, QTreeView, QVBoxLayout, QWidget)
 
 import core
+
+ICON = str(Path(__file__).with_name("icon.png"))
 
 
 class Colors(QSyntaxHighlighter):
@@ -365,6 +367,15 @@ class Window(QMainWindow):
         self.tree.setContextMenuPolicy(Qt.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self.file_menu)
 
+        about = QToolButton(text="localTex", icon=QIcon(ICON), iconSize=QSize(26, 26), autoRaise=True, toolTip="About localTex")
+        about.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        about.clicked.connect(lambda: QMessageBox.about(self, "About localTex", "<b>localTex</b><br>A small LaTeX editor with a live PDF."))
+        self.side = QWidget()
+        column = QVBoxLayout(self.side)
+        column.setContentsMargins(0, 0, 0, 4)
+        column.addWidget(self.tree)
+        column.addWidget(about)
+
         self.editor = Editor()
         self.find_bar = FindBar(self.editor)
         text = QWidget()
@@ -384,7 +395,15 @@ class Window(QMainWindow):
         self.pdf = PdfView()
         self.message = QLabel("Open a folder that contains a .tex file.", alignment=Qt.AlignCenter, wordWrap=True)
         self.preview = QStackedWidget()
-        self.preview.addWidget(self.message)
+        logo = QLabel(alignment=Qt.AlignCenter)
+        logo.setPixmap(QPixmap(ICON).scaled(112, 112, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        self.empty = QWidget()  # the logo and a message, shown when there is no PDF
+        column = QVBoxLayout(self.empty)
+        column.addStretch()
+        column.addWidget(logo)
+        column.addWidget(self.message)
+        column.addStretch()
+        self.preview.addWidget(self.empty)
         self.preview.addWidget(self.pdf)
         self.log = QTextBrowser()
         self.log.setOpenLinks(False)
@@ -398,7 +417,7 @@ class Window(QMainWindow):
         right.setSizes([700, 300])
 
         self.panes = QSplitter()
-        for widget in (self.tree, self.middle, right):
+        for widget in (self.side, self.middle, right):
             self.panes.addWidget(widget)
         self.panes.setChildrenCollapsible(False)
         for index, stretch in enumerate((0, 1, 1)):
@@ -457,7 +476,7 @@ class Window(QMainWindow):
                           ("Show or Hide Compile Messages", "Ctrl+L", self.toggle_log)])
         menu("&View", [("Zoom In PDF", "Ctrl+=", lambda: self.pdf.zoom(1.2)), ("Zoom Out PDF", "Ctrl+-", lambda: self.pdf.zoom(1 / 1.2)),
                        ("Fit PDF to Width", "Ctrl+0", lambda: self.pdf.setZoomMode(QPdfView.ZoomMode.FitToWidth)), None,
-                       ("Show or Hide Files", "Ctrl+B", lambda: self.tree.setVisible(self.tree.isHidden()))])
+                       ("Show or Hide Files", "Ctrl+B", lambda: self.side.setVisible(self.side.isHidden()))])
 
     # Opening
 
@@ -535,7 +554,7 @@ class Window(QMainWindow):
         else:
             picture = QPixmap(str(path))
             if picture.isNull():
-                self.picture.setText("locaTex can't show this file.")
+                self.picture.setText("localTex can't show this file.")
             else:
                 self.picture.setPixmap(picture.scaled(self.middle.size() - QSize(20, 20), Qt.KeepAspectRatio, Qt.SmoothTransformation)
                                        if picture.width() > self.middle.width() or picture.height() > self.middle.height() else picture)
@@ -555,7 +574,7 @@ class Window(QMainWindow):
     def update_title(self, previewed=None):
         document = self.editor.document_
         path = previewed or (document.path if document else self.folder)
-        self.setWindowTitle(f"{path.name if path else 'locaTex'}[*]")
+        self.setWindowTitle(f"{path.name if path else 'localTex'}[*]")
         self.setWindowModified(bool(self.edited()))
         self.files.set_edited(frozenset(core.path_key(d.path) for d in self.edited()))
 
@@ -628,12 +647,12 @@ class Window(QMainWindow):
             action()
             return True
         except (OSError, ValueError) as error:
-            QMessageBox.warning(self, "locaTex", str(error))
+            QMessageBox.warning(self, "localTex", str(error))
             return False
 
     def ask(self, text, detail, buttons):
         """Returns the label of the button that was chosen. Escape chooses Cancel."""
-        box = QMessageBox(QMessageBox.Question, "locaTex", text, parent=self)
+        box = QMessageBox(QMessageBox.Question, "localTex", text, parent=self)
         box.setInformativeText(detail)
         for label, role in buttons:
             button = box.addButton(label, role)
@@ -798,7 +817,7 @@ class Window(QMainWindow):
     def show_pdf(self, path, message):
         self.pdf.show_file(path)
         self.message.setText(message)
-        self.preview.setCurrentWidget(self.pdf if self.pdf.has_pdf else self.message)
+        self.preview.setCurrentWidget(self.pdf if self.pdf.has_pdf else self.empty)
 
     def show_log(self, log):
         self.issues = sorted(core.Issue.parse(log), key=lambda i: not i.is_error)
@@ -843,10 +862,10 @@ def main():
         if original:
             os.environ["LD_LIBRARY_PATH"] = original
     app = QApplication(sys.argv)
-    app.setApplicationName("locaTex")
-    app.setDesktopFileName("locatex")
-    app.setWindowIcon(QIcon(str(Path(__file__).with_name("icon.png"))))
-    window = Window(QSettings("locaTex", "locaTex"))
+    app.setApplicationName("localTex")
+    app.setDesktopFileName("localtex")
+    app.setWindowIcon(QIcon(ICON))
+    window = Window(QSettings("localTex", "localTex"))
     window.show()
     path = next((a for a in app.arguments()[1:] if not a.startswith("-")), None) or window.settings.value("folder")
     if path and Path(path).exists():

@@ -1,4 +1,4 @@
-# make        build build/locaTex.dmg
+# make        build build/localTex.dmg
 # make install  build the app and copy it to Applications
 # make run    build the app and open it
 # make test   run the tests
@@ -9,9 +9,9 @@
 # make test-qt  test the Ubuntu and Windows version on this computer
 
 # The app is put together outside the project: iCloud tags apps on a synced Desktop, which breaks signing.
-STAGE    := $(HOME)/Library/Caches/locaTex-build
-APP      := $(STAGE)/locaTex.app
-DMG      := build/locaTex.dmg
+STAGE    := $(HOME)/Library/Caches/localTex-build
+APP      := $(STAGE)/localTex.app
+DMG      := build/localTex.dmg
 TARGET   := $(shell uname -m)-apple-macos13.0
 SOURCES  := $(wildcard Sources/*.swift)
 SWIFTC   := swiftc -swift-version 5 -target $(TARGET)
@@ -29,7 +29,7 @@ $(APP): $(SOURCES) Resources/Info.plist build/AppIcon.icns Makefile
 	@test -x "$(TECTONIC)" || { echo "Tectonic not found. Try: brew install tectonic" >&2; exit 1; }
 	rm -rf $@
 	mkdir -p $@/Contents/MacOS $@/Contents/Resources $@/Contents/Helpers
-	$(SWIFTC) -O -o $@/Contents/MacOS/locaTex $(SOURCES)
+	$(SWIFTC) -O -o $@/Contents/MacOS/localTex $(SOURCES)
 	cp Resources/Info.plist $@/Contents/
 	cp build/AppIcon.icns $@/Contents/Resources/
 	cp -L "$(TECTONIC)" $@/Contents/Helpers/tectonic
@@ -42,7 +42,7 @@ $(DMG): $(APP)
 	mkdir -p build "$(STAGE)/dmg"
 	cp -R "$(APP)" "$(STAGE)/dmg/"
 	ln -s /Applications "$(STAGE)/dmg/Applications"
-	hdiutil create -quiet -volname locaTex -srcfolder "$(STAGE)/dmg" -format UDZO $@
+	hdiutil create -quiet -volname localTex -srcfolder "$(STAGE)/dmg" -format UDZO $@
 	rm -rf "$(STAGE)/dmg"
 	@echo "Built $@"
 
@@ -67,11 +67,11 @@ run: $(APP)
 
 # Checks first, because building replaces the copy that "make run" opens.
 install:
-	@! pgrep -xq locaTex || { echo "Quit locaTex first, then try again." >&2; exit 1; }
+	@! pgrep -xq localTex || { echo "Quit localTex first, then try again." >&2; exit 1; }
 	$(MAKE) app
-	rm -rf "$(APPDIR)/locaTex.app"
-	ditto "$(APP)" "$(APPDIR)/locaTex.app"
-	@echo "Installed $(APPDIR)/locaTex.app"
+	rm -rf "$(APPDIR)/localTex.app"
+	ditto "$(APP)" "$(APPDIR)/localTex.app"
+	@echo "Installed $(APPDIR)/localTex.app"
 
 linux:
 	python3 Qt/build.py

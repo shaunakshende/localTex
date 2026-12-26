@@ -6,15 +6,15 @@ import time
 from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-temporary = tempfile.TemporaryDirectory(prefix="locaTex-app-tests-", ignore_cleanup_errors=True) if sys.version_info >= (3, 10) else tempfile.TemporaryDirectory()
-os.environ["LOCATEX_CACHE"] = str(Path(temporary.name, "cache"))
+temporary = tempfile.TemporaryDirectory(prefix="localTex-app-tests-", ignore_cleanup_errors=True) if sys.version_info >= (3, 10) else tempfile.TemporaryDirectory()
+os.environ["LOCALTEX_CACHE"] = str(Path(temporary.name, "cache"))
 
 from PySide6.QtCore import QSettings, Qt, QUrl
 from PySide6.QtGui import QImage, QTextCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-import app as locatex
+import app as localtex
 import core
 
 failures = 0
@@ -43,9 +43,12 @@ QImage(40, 30, QImage.Format_RGB32).save(str(folder / "p.png"))
 
 qt = QApplication(sys.argv)
 answers = []
-locatex.Window.ask = lambda self, text, detail, buttons: answers.pop(0)
-window = locatex.Window(QSettings(str(Path(temporary.name, "settings.ini")), QSettings.IniFormat))
+localtex.Window.ask = lambda self, text, detail, buttons: answers.pop(0)
+window = localtex.Window(QSettings(str(Path(temporary.name, "settings.ini")), QSettings.IniFormat))
 window.show()
+check(window.preview.currentWidget() is window.empty, "shows the logo when there is no PDF")
+if len(sys.argv) > 1:
+    window.grab().save(sys.argv[1] + "-empty.png")
 window.open(folder)
 editor = window.editor
 check(window.main == main and editor.document_.path == main, "opens the folder's main file")
@@ -109,7 +112,7 @@ before = window.pdf.horizontalScrollBar().maximum()
 window.pdf.zoom(2)
 check(window.pdf.horizontalScrollBar().maximum() > before, "zooms the PDF")
 if len(sys.argv) > 1:
-    window.pdf.setZoomMode(locatex.QPdfView.ZoomMode.FitToWidth)
+    window.pdf.setZoomMode(localtex.QPdfView.ZoomMode.FitToWidth)
     QTest.qWait(500)
     window.grab().save(sys.argv[1])
 

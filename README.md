@@ -1,6 +1,6 @@
-<img src="Resources/logo.svg" width="112" alt="locaTex logo">
+<img src="Resources/logo.svg" width="112" alt="localTex logo">
 
-# locaTex
+# localTex
 
 A small LaTeX editor for the Mac, Ubuntu and Windows: files on the left, text in the middle, PDF on the right.
 Everything stays on your computer.
@@ -8,10 +8,10 @@ Everything stays on your computer.
 ## Install on a Mac
 
 ```sh
-make        # builds build/locaTex.dmg
+make        # builds build/localTex.dmg
 ```
 
-Open the `.dmg` and drag locaTex to Applications, or use `make install`. `make run` starts it
+Open the `.dmg` and drag localTex to Applications, or use `make install`. `make run` starts it
 without installing.
 
 Building needs Apple's command line tools (`xcode-select --install`) and
@@ -24,8 +24,8 @@ Needs Ubuntu 22.04 or later (24.04 on ARM) and Python 3.10 to 3.14. Build on the
 
 ```sh
 sudo apt install make python3-venv libegl1 libgl1 libfontconfig1 libdbus-1-3 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0
-make linux                                 # builds build/locatex_1.0_amd64.deb
-sudo apt install ./build/locatex_1.0_*.deb
+make linux                                 # builds build/localtex_1.0_amd64.deb
+sudo apt install ./build/localtex_1.0_*.deb
 ```
 
 ## Install on Windows
@@ -36,7 +36,7 @@ Needs Windows 10 or later and Python 3.10 to 3.14 from [python.org](https://www.
 py Qt\build.py
 ```
 
-This builds `build\locaTex-windows.zip`. Extract it anywhere and open `locaTex.exe`. It isn't signed, so
+This builds `build\localTex-windows.zip`. Extract it anywhere and open `localTex.exe`. It isn't signed, so
 Windows may warn the first time. `make windows` does the same if you have make.
 
 On both, the build downloads Qt and Tectonic, runs the tests, and puts everything the app needs in the package.

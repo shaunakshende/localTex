@@ -6,6 +6,7 @@ final class PreviewPane: NSView, NSTextViewDelegate {
     let pdfView = PDFView()
     private let logScroll = NSTextView.scrollableTextView()
     private let placeholder = NSTextField(wrappingLabelWithString: "")
+    private let empty = NSStackView() // the logo and a message, shown when there is no PDF
     private var logText: NSTextView { logScroll.documentView as! NSTextView }
     private var links: [Issue] = []
     private var shown: URL?
@@ -26,14 +27,20 @@ final class PreviewPane: NSView, NSTextViewDelegate {
         fill(with: stack)
         placeholder.textColor = .secondaryLabelColor
         placeholder.alignment = .center
-        placeholder.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(placeholder)
+        let logo = NSImageView(image: NSApp.applicationIconImage)
+        logo.imageScaling = .scaleProportionallyUpOrDown
+        logo.setAccessibilityElement(false)
+        empty.orientation = .vertical
+        empty.setViews([logo, placeholder], in: .center)
+        empty.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(empty)
         let height = logScroll.heightAnchor.constraint(equalTo: heightAnchor, multiplier: 0.3)
         NSLayoutConstraint.activate([
             height,
             pdfView.widthAnchor.constraint(equalTo: stack.widthAnchor), logScroll.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            placeholder.centerXAnchor.constraint(equalTo: pdfView.centerXAnchor), placeholder.centerYAnchor.constraint(equalTo: pdfView.centerYAnchor),
-            placeholder.widthAnchor.constraint(lessThanOrEqualTo: pdfView.widthAnchor, constant: -40),
+            logo.widthAnchor.constraint(equalToConstant: 112), logo.heightAnchor.constraint(equalToConstant: 112),
+            empty.centerXAnchor.constraint(equalTo: pdfView.centerXAnchor), empty.centerYAnchor.constraint(equalTo: pdfView.centerYAnchor),
+            empty.widthAnchor.constraint(lessThanOrEqualTo: pdfView.widthAnchor, constant: -40),
         ])
         logScroll.isHidden = true
     }
@@ -46,7 +53,7 @@ final class PreviewPane: NSView, NSTextViewDelegate {
 
     func say(_ message: String) {
         placeholder.stringValue = message
-        placeholder.isHidden = pdfView.document != nil
+        empty.isHidden = pdfView.document != nil
     }
 
     /// Shows a PDF. If it is a new version of the one showing, the page, position and zoom stay the same.
@@ -58,7 +65,7 @@ final class PreviewPane: NSView, NSTextViewDelegate {
         let scale = pdfView.scaleFactor, fits = pdfView.autoScales
         shown = url
         pdfView.document = new
-        placeholder.isHidden = new != nil
+        empty.isHidden = new != nil
         guard new != nil, let position else { return }
         if !fits { pdfView.scaleFactor = scale }
         pdfView.layoutDocumentView()

@@ -1,4 +1,4 @@
-"""Builds and tests locaTex for Ubuntu and Windows. Run it on the system you are building for.
+"""Builds and tests localTex for Ubuntu and Windows. Run it on the system you are building for.
 
 python build.py         test, then build the package in build/
 python build.py test    only run the tests (works on a Mac too)
@@ -77,7 +77,7 @@ def tectonic(system, folder):
 
 
 def test(tool):
-    environment = dict(os.environ, PYTHONIOENCODING="utf-8", **({"LOCATEX_TECTONIC": str(tool)} if tool else {}))
+    environment = dict(os.environ, PYTHONIOENCODING="utf-8", **({"LOCALTEX_TECTONIC": str(tool)} if tool else {}))
     parts = [subprocess.Popen([str(PYTHON), str(HERE / name)], env=environment) for name in ("test_core.py", "test_app.py")]
     if any([p.wait() for p in parts]):
         sys.exit("Tests failed.")
@@ -87,14 +87,14 @@ def bundle(tool):
     """Makes a folder that runs on a computer without Python, Qt or Tectonic."""
     icon = WORK / "icon.ico"
     run(PYTHON, "-c", "import sys; from PySide6.QtGui import QImage; sys.exit(not QImage(sys.argv[1]).save(sys.argv[2]))", HERE / "icon.png", icon)
-    run(PYTHON, "-m", "PyInstaller", "--noconfirm", "--clean", "--log-level", "WARN", "--windowed", "--name", "locaTex",
+    run(PYTHON, "-m", "PyInstaller", "--noconfirm", "--clean", "--log-level", "WARN", "--windowed", "--name", "localTex",
         *(["--icon", icon] if WINDOWS else []), "--add-data", f"{HERE / 'icon.png'}{os.pathsep}.", "--distpath", WORK / "dist",
         "--workpath", WORK / "pyinstaller", "--specpath", WORK, HERE / "app.py")
-    folder = WORK / "dist" / "locaTex"
+    folder = WORK / "dist" / "localTex"
     shutil.copy2(tool, folder / "_internal" / tool.name)
     environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
-    environment.pop("LOCATEX_TECTONIC", None)
-    run(folder / ("locaTex.exe" if WINDOWS else "locaTex"), "--check", env=environment, timeout=60)
+    environment.pop("LOCALTEX_TECTONIC", None)
+    run(folder / ("localTex.exe" if WINDOWS else "localTex"), "--check", env=environment, timeout=60)
     return folder
 
 
@@ -103,24 +103,24 @@ def debian_tree(folder, root, architecture):
     shutil.rmtree(root, ignore_errors=True)
     for name in ("DEBIAN", "opt", "usr/bin", "usr/share/applications", "usr/share/icons/hicolor/256x256/apps"):
         (root / name).mkdir(parents=True)
-    shutil.copytree(folder, root / "opt/locatex", symlinks=True)
-    os.symlink("/opt/locatex/locaTex", root / "usr/bin/locatex")
-    shutil.copy(HERE / "icon.png", root / "usr/share/icons/hicolor/256x256/apps/locatex.png")
-    (root / "usr/share/applications/locatex.desktop").write_text(
-        "[Desktop Entry]\nType=Application\nName=locaTex\nComment=LaTeX editor with a live PDF\nExec=/opt/locatex/locaTex %f\n"
-        "Icon=locatex\nTerminal=false\nCategories=Office;\nMimeType=text/x-tex;\nStartupWMClass=locatex\n")
+    shutil.copytree(folder, root / "opt/localtex", symlinks=True)
+    os.symlink("/opt/localtex/localTex", root / "usr/bin/localtex")
+    shutil.copy(HERE / "icon.png", root / "usr/share/icons/hicolor/256x256/apps/localtex.png")
+    (root / "usr/share/applications/localtex.desktop").write_text(
+        "[Desktop Entry]\nType=Application\nName=localTex\nComment=LaTeX editor with a live PDF\nExec=/opt/localtex/localTex %f\n"
+        "Icon=localtex\nTerminal=false\nCategories=Office;\nMimeType=text/x-tex;\nStartupWMClass=localtex\n")
     (root / "DEBIAN/control").write_text(
-        f"Package: locatex\nVersion: {VERSION}\nArchitecture: {architecture}\nMaintainer: locaTex <locatex@localhost>\nSection: editors\nPriority: optional\n"
+        f"Package: localtex\nVersion: {VERSION}\nArchitecture: {architecture}\nMaintainer: localTex <localtex@localhost>\nSection: editors\nPriority: optional\n"
         "Depends: libegl1, libgl1, libfontconfig1, libdbus-1-3, libxkbcommon-x11-0, libxcb-cursor0, libxcb-icccm4, libxcb-keysyms1, libxcb-shape0\n"
         "Description: Small LaTeX editor with a live PDF\n")
 
 
 def package(folder):
     if WINDOWS:
-        return Path(shutil.make_archive(str(BUILD / "locaTex-windows"), "zip", folder.parent, folder.name))
+        return Path(shutil.make_archive(str(BUILD / "localTex-windows"), "zip", folder.parent, folder.name))
     architecture = "arm64" if ARM else "amd64"
     debian_tree(folder, WORK / "deb", architecture)
-    result = BUILD / f"locatex_{VERSION}_{architecture}.deb"
+    result = BUILD / f"localtex_{VERSION}_{architecture}.deb"
     run("dpkg-deb", "--root-owner-group", "--build", WORK / "deb", result)
     return result
 
@@ -135,7 +135,7 @@ def main():
     prepare()
     tool = tectonic("windows" if WINDOWS else "linux-arm" if ARM else "linux-x86", WORK) if WINDOWS or LINUX else None
     if command == "run":
-        run(PYTHON, HERE / "app.py", env=dict(os.environ, **({"LOCATEX_TECTONIC": str(tool)} if tool else {})))
+        run(PYTHON, HERE / "app.py", env=dict(os.environ, **({"LOCALTEX_TECTONIC": str(tool)} if tool else {})))
         return
     test(tool)
     if command == "build":

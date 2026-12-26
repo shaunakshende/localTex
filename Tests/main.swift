@@ -8,7 +8,7 @@ func check(_ condition: Bool, _ name: String) {
 }
 
 let fm = FileManager.default
-let folder = fm.temporaryDirectory.appendingPathComponent("locaTex-tests-\(UUID().uuidString)")
+let folder = fm.temporaryDirectory.appendingPathComponent("localTex-tests-\(UUID().uuidString)")
 try fm.createDirectory(at: folder.appendingPathComponent("sub dir"), withIntermediateDirectories: true)
 try fm.createDirectory(at: folder.appendingPathComponent("build"), withIntermediateDirectories: true)
 func write(_ name: String, _ text: String) throws -> URL {

@@ -142,7 +142,7 @@ enum Tectonic {
     /// Output goes to the user's cache folder, so projects stay clean.
     static func outputFolder(for main: URL) -> URL {
         let hash = SHA256.hash(data: Data(pathKey(main).utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
-        return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("locaTex/\(hash)")
+        return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("localTex/\(hash)")
     }
 
     static func pdf(for main: URL) -> URL {

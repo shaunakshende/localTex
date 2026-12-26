@@ -100,7 +100,7 @@ class TextFile(namedtuple("TextFile", "text encoding newline")):
             data, encoding = text.encode("utf-8"), "utf-8"
         # Follow links, so saving a linked file changes the real file and keeps the link.
         real = os.path.realpath(path)
-        handle, temporary = tempfile.mkstemp(dir=os.path.dirname(real), prefix=".locatex-")
+        handle, temporary = tempfile.mkstemp(dir=os.path.dirname(real), prefix=".localtex-")
         try:
             with os.fdopen(handle, "wb") as out:
                 out.write(data)
@@ -138,19 +138,19 @@ class Issue(namedtuple("Issue", "is_error file line message")):
 def find_tectonic():
     """The copy inside the app, or else one installed on this computer."""
     name = "tectonic.exe" if os.name == "nt" else "tectonic"
-    choices = [os.environ.get("LOCATEX_TECTONIC"), Path(getattr(sys, "_MEIPASS", ""), name) if hasattr(sys, "_MEIPASS") else None,
+    choices = [os.environ.get("LOCALTEX_TECTONIC"), Path(getattr(sys, "_MEIPASS", ""), name) if hasattr(sys, "_MEIPASS") else None,
                shutil.which("tectonic"), Path.home() / ".local/bin" / name, Path.home() / ".cargo/bin" / name]
     return next((str(c) for c in choices if c and os.access(c, os.X_OK) and os.path.isfile(c)), None)
 
 
 def output_folder(main):
     """Output goes to the user's cache folder, so projects stay clean."""
-    if os.environ.get("LOCATEX_CACHE"):
-        base = Path(os.environ["LOCATEX_CACHE"])
+    if os.environ.get("LOCALTEX_CACHE"):
+        base = Path(os.environ["LOCALTEX_CACHE"])
     elif os.name == "nt":
-        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local") / "locaTex" / "Cache"
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local") / "localTex" / "Cache"
     else:
-        base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "locaTex"
+        base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "localTex"
     return base / hashlib.sha256(path_key(main).encode("utf-8", "surrogateescape")).hexdigest()[:16]
 
 

@@ -16,9 +16,9 @@ def check(condition, name):
     failures += not condition
 
 
-with tempfile.TemporaryDirectory(prefix="locaTex-tests-") as temporary:
+with tempfile.TemporaryDirectory(prefix="localTex-tests-") as temporary:
     folder = Path(temporary, "project")
-    os.environ["LOCATEX_CACHE"] = str(Path(temporary, "cache"))
+    os.environ["LOCALTEX_CACHE"] = str(Path(temporary, "cache"))
 
     def write(name, text):
         path = folder / name

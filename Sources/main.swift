@@ -62,12 +62,26 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
     private func buildWindow() {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1360, height: 860),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.title = "locaTex"
+        window.title = "localTex"
         window.delegate = self
         window.isReleasedWhenClosed = false
 
         let left = NSView(), middle = NSView()
-        left.fill(with: files)
+        let logo = NSButton(title: " localTex", target: NSApp, action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+        let icon = NSApp.applicationIconImage.copy() as! NSImage
+        icon.size = NSSize(width: 26, height: 26)
+        logo.image = icon
+        logo.imagePosition = .imageLeading
+        logo.isBordered = false
+        logo.contentTintColor = .secondaryLabelColor
+        logo.toolTip = "About localTex"
+        for view in [files, logo] { view.translatesAutoresizingMaskIntoConstraints = false; left.addSubview(view) }
+        NSLayoutConstraint.activate([
+            files.topAnchor.constraint(equalTo: left.safeAreaLayoutGuide.topAnchor),
+            files.leadingAnchor.constraint(equalTo: left.leadingAnchor), files.trailingAnchor.constraint(equalTo: left.trailingAnchor),
+            logo.topAnchor.constraint(equalTo: files.bottomAnchor, constant: 6), logo.bottomAnchor.constraint(equalTo: left.bottomAnchor, constant: -8),
+            logo.leadingAnchor.constraint(equalTo: left.leadingAnchor, constant: 12),
+        ])
         middle.fill(with: editor)
         middle.fill(with: quickLook)
         quickLook.isHidden = true
@@ -221,7 +235,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
 
     private func updateTitle(_ previewed: URL? = nil) {
         let url = previewed ?? editor.document?.url ?? folder
-        window.title = url?.lastPathComponent ?? "locaTex"
+        window.title = url?.lastPathComponent ?? "localTex"
         let hasEdits = !edited.isEmpty
         if window.isDocumentEdited != hasEdits || hasEdits { files.redrawNames() }
         window.isDocumentEdited = hasEdits
@@ -457,13 +471,13 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
             item.tag = tag
             if mine { item.target = self }
         }
-        menu("locaTex") {
-            add($0, "About locaTex", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+        menu("localTex") {
+            add($0, "About localTex", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
             $0.addItem(.separator())
-            add($0, "Hide locaTex", #selector(NSApplication.hide(_:)), "h")
+            add($0, "Hide localTex", #selector(NSApplication.hide(_:)), "h")
             add($0, "Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option])
             $0.addItem(.separator())
-            add($0, "Quit locaTex", #selector(NSApplication.terminate(_:)), "q")
+            add($0, "Quit localTex", #selector(NSApplication.terminate(_:)), "q")
         }
         menu("File") {
             add($0, "New File…", #selector(newFile(_:)), "n", mine: true)
