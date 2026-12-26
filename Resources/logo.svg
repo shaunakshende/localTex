@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>locaTex</title>
+  <!-- The backslash that starts every LaTeX command folds into a page. Together they make an L. -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#FF5A3C"/>
+  <path fill="#1A2745" d="M212 250H402L549 599L432 774Z"/>
+  <path fill="#F7F1E6" d="M432 774L549 599H738L812 774Z"/>
+  <path fill="#0B1122" d="M432 774L549 599L486 449Z"/>
+</svg>

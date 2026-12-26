@@ -1,7 +1,12 @@
 # make        build build/locaTex.dmg
+# make install  build the app and copy it to Applications
 # make run    build the app and open it
 # make test   run the tests
 # make clean  delete everything that was built
+#
+# make linux    on Ubuntu: test and build the .deb package
+# make windows  on Windows: test and build the .zip (without make: py Qt\build.py)
+# make test-qt  test the Ubuntu and Windows version on this computer
 
 # The app is put together outside the project: iCloud tags apps on a synced Desktop, which breaks signing.
 STAGE    := $(HOME)/Library/Caches/locaTex-build
@@ -13,7 +18,9 @@ SWIFTC   := swiftc -swift-version 5 -target $(TARGET)
 # Copied into the app, so the app works on a Mac without Tectonic.
 TECTONIC ?= $(shell PATH="$$HOME/.local/bin:/opt/homebrew/bin:$$PATH"; command -v tectonic)
 
-.PHONY: all app run test clean
+APPDIR   ?= /Applications
+
+.PHONY: all app install run test clean linux windows test-qt
 
 all: $(DMG)
 app: $(APP)
@@ -39,9 +46,9 @@ $(DMG): $(APP)
 	rm -rf "$(STAGE)/dmg"
 	@echo "Built $@"
 
-build/AppIcon.icns: Resources/icon.swift
+build/AppIcon.icns: Resources/icon.swift Resources/logo.svg
 	mkdir -p build/AppIcon.iconset
-	swift Resources/icon.swift build/icon.png
+	swift Resources/icon.swift Resources/logo.svg build/icon.png
 	for s in 16 32 128 256 512; do \
 	  sips -z $$s $$s build/icon.png --out build/AppIcon.iconset/icon_$${s}x$${s}.png >/dev/null; \
 	  sips -z $$((s*2)) $$((s*2)) build/icon.png --out build/AppIcon.iconset/icon_$${s}x$${s}@2x.png >/dev/null; \
@@ -57,6 +64,23 @@ test: build/tests
 
 run: $(APP)
 	open $(APP)
+
+# Checks first, because building replaces the copy that "make run" opens.
+install:
+	@! pgrep -xq locaTex || { echo "Quit locaTex first, then try again." >&2; exit 1; }
+	$(MAKE) app
+	rm -rf "$(APPDIR)/locaTex.app"
+	ditto "$(APP)" "$(APPDIR)/locaTex.app"
+	@echo "Installed $(APPDIR)/locaTex.app"
+
+linux:
+	python3 Qt/build.py
+
+windows:
+	python Qt/build.py
+
+test-qt:
+	python3 Qt/build.py test
 
 clean:
 	rm -rf build "$(STAGE)"
