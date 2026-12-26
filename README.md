@@ -72,3 +72,7 @@ The Ubuntu and Windows version is separate, in `Qt/`: `core.py` matches `Core.sw
 window, and `build.py` makes the packages. `make test-qt` tests it, on a Mac too.
 
 The logo is `Resources/logo.svg`. The Mac icon is made from it; `Qt/icon.png` is a 256-pixel copy.
+
+## License
+
+[MIT](LICENSE). Tectonic and Qt, which the built packages include, have their own licenses.
