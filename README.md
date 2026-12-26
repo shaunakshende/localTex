@@ -55,18 +55,23 @@ On Ubuntu and Windows, use Ctrl in place of ⌘.
 | ⌘L | Show or hide compile messages |
 | ⌘/ | Comment or uncomment |
 | ⌘F | Find |
+| ⌃` | Show or hide the terminal (on Ubuntu and Windows, open one in a new window) |
+| ⌘\\ | Split the terminal (Mac only) |
+| ⌥⌘→ ⌥⌘← | Go to the next or previous terminal (Mac only) |
 
 - With Auto on, it also compiles when another app changes a file in the folder.
 - If the folder has several files with a `\documentclass` line, choose which one to compile in the
   toolbar. Opening one of them also chooses it.
 - When something is wrong, click the message to go to that line.
+- Right-click a file or folder in the list to open a terminal there.
 - The PDF is kept outside your project until you export it.
 - Tectonic downloads a LaTeX package the first time a document uses it. After that it works offline.
 
 ## Code
 
 `Sources/Core.swift` has everything without a window and is covered by `make test`. The rest is the
-app: `main.swift` (window and menus), `Editor.swift`, `FileList.swift` and `Preview.swift`.
+app: `main.swift` (window and menus), `Editor.swift`, `FileList.swift`,
+`Preview.swift` and `Terminal.swift`.
 
 The Ubuntu and Windows version is separate, in `Qt/`: `core.py` matches `Core.swift`, `app.py` is the
 window, and `build.py` makes the packages. `make test-qt` tests it, on a Mac too.
@@ -75,4 +80,5 @@ The logo is `Resources/logo.svg`. The Mac icon is made from it; `Qt/icon.png` is
 
 ## License
 
-[MIT](LICENSE). Tectonic and Qt, which the built packages include, have their own licenses.
+[MIT](LICENSE). Tectonic, Qt and [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), which the built
+packages include, have their own licenses.

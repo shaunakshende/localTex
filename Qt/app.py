@@ -466,7 +466,7 @@ class Window(QMainWindow):
 
         editor = self.editor
         menu("&File", [("New File…", "Ctrl+N", self.new_file), ("Open Folder…", "Ctrl+O", self.choose_folder),
-                       ("Open File…", "Ctrl+Shift+O", self.choose_file), None, ("Save", "Ctrl+S", self.save),
+                       ("Open File…", "Ctrl+Shift+O", self.choose_file), ("Open in Terminal", "Ctrl+`", self.open_terminal), None, ("Save", "Ctrl+S", self.save),
                        ("Export PDF…", "Ctrl+E", self.export), None, ("Quit", "Ctrl+Q", self.close)])
         menu("&Edit", [("Undo", None, editor.undo), ("Redo", None, editor.redo), None, ("Cut", None, editor.cut), ("Copy", None, editor.copy),
                        ("Paste", None, editor.paste), ("Select All", None, editor.selectAll), None, ("Find and Replace…", "Ctrl+F", self.open_find),
@@ -586,8 +586,17 @@ class Window(QMainWindow):
         folder = path if path.is_dir() else path.parent
         menu = QMenu(self)
         menu.addAction("New File…", lambda: self.new_file(folder))
+        menu.addAction("Open in Terminal", lambda: self.open_terminal(folder))
         menu.addAction("Open Containing Folder", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder))))
         menu.exec(self.tree.viewport().mapToGlobal(point))
+
+    def open_terminal(self, folder=None):
+        folder = folder or self.folder
+        if not folder:
+            return
+        command = core.terminal_command(folder)
+        if not command or not QProcess.startDetached(command[0], command[1], str(folder))[0]:
+            QMessageBox.warning(self, "localTex", "Couldn't open a terminal.")
 
     def new_file(self, folder=None):
         if not self.folder:

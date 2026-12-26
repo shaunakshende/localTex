@@ -6,6 +6,12 @@ import Foundation
 /// One spelling per file, so /tmp/a and /private/tmp/a compare equal.
 func pathKey(_ url: URL) -> String { url.resolvingSymlinksInPath().standardizedFileURL.path }
 
+/// Shell command that goes to a folder, or nil if its name has control characters, which a terminal would act on.
+func changeFolderCommand(_ path: String) -> String? {
+    guard !path.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }) else { return nil }
+    return "cd '" + path.replacingOccurrences(of: "'", with: #"'\''"#) + "'"
+}
+
 enum Project {
     static let latexExtensions: Set<String> = ["tex", "sty", "cls", "bib", "bst", "ltx", "tikz", "def"]
     /// A change to one of these files can change the PDF. PDFs are left out: they are usually output.

@@ -20,18 +20,38 @@ TECTONIC ?= $(shell PATH="$$HOME/.local/bin:/opt/homebrew/bin:$$PATH"; command -
 
 APPDIR   ?= /Applications
 
+# The terminal pane. This exact version is downloaded and checked once, then kept in STAGE.
+TERM_VERSION := 1.21.0
+TERM_SHA256  := c419a6dec7f5ad24510c647ae8386a49a2c5a4f8cb17005a240b4d46217f8028
+TERM_DIR     := $(STAGE)/SwiftTerm-$(TERM_VERSION)
+TERM_LIB     := $(TERM_DIR)/libSwiftTerm.a
+
 .PHONY: all app install run test clean linux windows test-qt
 
 all: $(DMG)
 app: $(APP)
 
-$(APP): $(SOURCES) Resources/Info.plist build/AppIcon.icns Makefile
+$(TERM_LIB):
+	rm -rf "$(TERM_DIR)"
+	mkdir -p "$(TERM_DIR)/source"
+	curl -fsSL "https://github.com/migueldeicaza/SwiftTerm/archive/refs/tags/v$(TERM_VERSION).tar.gz" -o "$(TERM_DIR)/source.tar.gz"
+	echo "$(TERM_SHA256)  $(TERM_DIR)/source.tar.gz" | shasum -a 256 -c -
+	tar xzf "$(TERM_DIR)/source.tar.gz" -C "$(TERM_DIR)/source" --strip-components 1
+	@# SwiftTerm's own build writes this file.
+	echo 'enum SwiftTermBuildInfo { static let tag: String? = "v$(TERM_VERSION)", branch: String? = nil, version = "$(TERM_VERSION)" }' \
+	  > "$(TERM_DIR)/source/Sources/SwiftTerm/BuildInfo.swift"
+	cd "$(TERM_DIR)" && find source/Sources/SwiftTerm -name '*.swift' -not -path '*/iOS/*' > files.txt && \
+	  $(SWIFTC) -O -wmo -parse-as-library -suppress-warnings -module-name SwiftTerm -emit-module -emit-module-path SwiftTerm.swiftmodule \
+	    -emit-library -static -o libSwiftTerm.a @files.txt
+
+$(APP): $(TERM_LIB) $(SOURCES) Resources/Info.plist build/AppIcon.icns Makefile
 	@test -x "$(TECTONIC)" || { echo "Tectonic not found. Try: brew install tectonic" >&2; exit 1; }
 	rm -rf $@
 	mkdir -p $@/Contents/MacOS $@/Contents/Resources $@/Contents/Helpers
-	$(SWIFTC) -O -o $@/Contents/MacOS/localTex $(SOURCES)
+	$(SWIFTC) -O -o $@/Contents/MacOS/localTex $(SOURCES) -I "$(TERM_DIR)" -L "$(TERM_DIR)" -lSwiftTerm
 	cp Resources/Info.plist $@/Contents/
 	cp build/AppIcon.icns $@/Contents/Resources/
+	cp "$(TERM_DIR)/source/LICENSE" $@/Contents/Resources/SwiftTerm-LICENSE.txt
 	cp -L "$(TECTONIC)" $@/Contents/Helpers/tectonic
 	codesign --force --sign - $@/Contents/Helpers/tectonic
 	codesign --force --sign - $@

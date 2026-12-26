@@ -143,6 +143,18 @@ def find_tectonic():
     return next((str(c) for c in choices if c and os.access(c, os.X_OK) and os.path.isfile(c)), None)
 
 
+def terminal_command(folder):
+    """The program and arguments that open a terminal in a folder, or None. Run it with the folder as working directory."""
+    folder = str(folder)
+    if sys.platform == "darwin":
+        return "open", ["-a", "Terminal", folder]
+    if os.name == "nt":
+        modern = shutil.which("wt.exe")
+        return (modern, ["-d", folder]) if modern else ("cmd.exe", [])
+    names = ("x-terminal-emulator", "gnome-terminal", "konsole", "xfce4-terminal", "xterm")
+    return next(((path, []) for path in map(shutil.which, names) if path), None)
+
+
 def output_folder(main):
     """Output goes to the user's cache folder, so projects stay clean."""
     if os.environ.get("LOCALTEX_CACHE"):

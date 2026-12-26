@@ -10,6 +10,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
     private let files = FileList()
     private let editor = EditorPane()
     private let preview = PreviewPane()
+    private let terminal = TerminalPane()
+    private let middleSplit = NSSplitViewController() // the editor, with the terminal below it
     private let quickLook = QLPreviewView(frame: .zero, style: .normal)!
     private let mainMenuButton = NSPopUpButton()
     private let compileButton = NSButton(title: "Compile", target: nil, action: #selector(compile(_:)))
@@ -55,8 +57,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
     func applicationDidBecomeActive(_ notification: Notification) { if folder != nil { filesChanged() } }
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply { finishEdits() ? .terminateNow : .terminateCancel }
-    func applicationWillTerminate(_ notification: Notification) { process?.terminate() }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply { finishEdits() && finishTerminal() ? .terminateNow : .terminateCancel }
+    func applicationWillTerminate(_ notification: Notification) { process?.terminate(); terminal.stop() }
     func windowShouldClose(_ sender: NSWindow) -> Bool { NSApp.terminate(nil); return false }
 
     private func buildWindow() {
@@ -66,7 +68,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
         window.delegate = self
         window.isReleasedWhenClosed = false
 
-        let left = NSView(), middle = NSView()
+        let left = NSView(), text = NSView()
         let logo = NSButton(title: " localTex", target: NSApp, action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
         let icon = NSApp.applicationIconImage.copy() as! NSImage
         icon.size = NSSize(width: 26, height: 26)
@@ -82,20 +84,27 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
             logo.topAnchor.constraint(equalTo: files.bottomAnchor, constant: 6), logo.bottomAnchor.constraint(equalTo: left.bottomAnchor, constant: -8),
             logo.leadingAnchor.constraint(equalTo: left.leadingAnchor, constant: 12),
         ])
-        middle.fill(with: editor)
-        middle.fill(with: quickLook)
+        text.fill(with: editor)
+        text.fill(with: quickLook)
         quickLook.isHidden = true
-        func item(_ view: NSView, _ make: (NSViewController) -> NSSplitViewItem, minimum: CGFloat, priority: Float) {
+        func controller(_ view: NSView) -> NSViewController {
             let controller = NSViewController()
             controller.view = view
-            let item = make(controller)
+            return controller
+        }
+        func add(_ item: NSSplitViewItem, to split: NSSplitViewController, minimum: CGFloat, priority: Float) {
             item.minimumThickness = minimum
             item.holdingPriority = NSLayoutConstraint.Priority(priority)
             split.addSplitViewItem(item)
         }
-        item(left, NSSplitViewItem.init(sidebarWithViewController:), minimum: 150, priority: 260)
-        item(middle, NSSplitViewItem.init(viewController:), minimum: 280, priority: 250)
-        item(preview, NSSplitViewItem.init(viewController:), minimum: 280, priority: 251)
+        middleSplit.splitView.isVertical = false
+        middleSplit.splitView.dividerStyle = .thin
+        add(NSSplitViewItem(viewController: controller(text)), to: middleSplit, minimum: 120, priority: 250)
+        add(NSSplitViewItem(viewController: controller(terminal)), to: middleSplit, minimum: 80, priority: 260)
+        middleSplit.splitViewItems[1].isCollapsed = true
+        add(NSSplitViewItem(sidebarWithViewController: controller(left)), to: split, minimum: 150, priority: 260)
+        add(NSSplitViewItem(viewController: middleSplit), to: split, minimum: 280, priority: 250)
+        add(NSSplitViewItem(viewController: controller(preview)), to: split, minimum: 280, priority: 251)
         window.contentViewController = split
         let toolbar = NSToolbar(identifier: "main")
         toolbar.delegate = self
@@ -126,6 +135,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
         autoButton.state = autoCompile ? .on : .off
 
         files.onOpen = { [weak self] in self?.show($0) }
+        files.onTerminal = { [weak self] folder in
+            guard let self else { return }
+            self.showTerminal(in: folder)
+            self.terminal.go(to: folder)
+        }
+        terminal.onHide = { [weak self] in self?.hideTerminal() }
         files.isEdited = { [weak self] in self?.documents[pathKey($0)]?.isEdited == true }
         editor.onEdit = { [weak self] in self?.updateTitle() }
         preview.onIssue = { [weak self] in self?.go(to: $0) }
@@ -135,10 +150,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
     // MARK: Toolbar
 
     private static let mainItem = NSToolbarItem.Identifier("mainFile"), compileItem = NSToolbarItem.Identifier("compile"),
-                       autoItem = NSToolbarItem.Identifier("auto"), logItem = NSToolbarItem.Identifier("log"), exportItem = NSToolbarItem.Identifier("export")
+                       autoItem = NSToolbarItem.Identifier("auto"), logItem = NSToolbarItem.Identifier("log"), exportItem = NSToolbarItem.Identifier("export"),
+                       terminalItem = NSToolbarItem.Identifier("terminal")
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, Self.mainItem, Self.compileItem, Self.autoItem, Self.logItem, Self.exportItem]
+        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, Self.mainItem, Self.compileItem, Self.autoItem, Self.logItem, Self.terminalItem, Self.exportItem]
     }
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarDefaultItemIdentifiers(toolbar) }
 
@@ -157,6 +173,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
         case Self.compileItem: item.view = compileButton; item.label = "Compile"
         case Self.autoItem: item.view = autoButton; item.label = "Compile Automatically"
         case Self.logItem: symbol("text.alignleft", "Compile Messages", #selector(toggleLog(_:)))
+        case Self.terminalItem: symbol("terminal", "Terminal (⌃`)", #selector(toggleTerminal(_:)))
         case Self.exportItem: symbol("square.and.arrow.down", "Export PDF", #selector(exportPDF(_:)))
         default: return nil
         }
@@ -195,6 +212,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
             UserDefaults.standard.set(new.path, forKey: "folder")
             NSDocumentController.shared.noteNewRecentDocumentURL(new)
             files.open(new)
+            terminal.follow(new)
             watch(new)
             findMainFiles()
             let saved = UserDefaults.standard.dictionary(forKey: "mainFiles")?[pathKey(new)] as? String
@@ -439,6 +457,51 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
     }
 
     @objc func newFile(_ sender: Any?) { files.newFile() }
+
+    // MARK: Terminal
+
+    @objc func toggleTerminal(_ sender: Any?) {
+        guard let folder else { return NSSound.beep() }
+        if middleSplit.splitViewItems[1].isCollapsed { showTerminal(in: folder) } else { hideTerminal() }
+    }
+
+    private func showTerminal(in folder: URL) {
+        let item = middleSplit.splitViewItems[1]
+        if item.isCollapsed {
+            item.isCollapsed = false
+            window.layoutIfNeeded()
+            let height = middleSplit.splitView.bounds.height
+            if terminal.bounds.height < 120 { middleSplit.splitView.setPosition(height * 0.65, ofDividerAt: 0) }
+            window.layoutIfNeeded()
+        }
+        terminal.start(in: folder)
+        terminal.focus()
+    }
+
+    @objc func splitTerminal(_ sender: Any?) {
+        guard let folder else { return NSSound.beep() }
+        if middleSplit.splitViewItems[1].isCollapsed { showTerminal(in: folder) } else { terminal.splitShell() }
+    }
+    @objc func nextTerminal(_ sender: NSMenuItem) { terminal.focusNext(sender.tag) }
+
+    /// The shells keep running while they are hidden.
+    private func hideTerminal() {
+        let hadFocus = terminal.hasFocus || window.firstResponder === window
+        middleSplit.splitViewItems[1].isCollapsed = true
+        if hadFocus, editor.document != nil { window.makeFirstResponder(editor.textView) }
+    }
+
+    /// Asks before quitting ends a program that is running in the terminal.
+    private func finishTerminal() -> Bool {
+        guard terminal.isBusy else { return true }
+        let alert = NSAlert()
+        alert.messageText = "A program is still running in the terminal."
+        alert.informativeText = "Quitting localTex will stop it."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Quit").hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
     @objc func zoomInPDF(_ sender: Any?) { preview.pdfView.zoomIn(sender) }
     @objc func zoomOutPDF(_ sender: Any?) { preview.pdfView.zoomOut(sender) }
     @objc func fitPDF(_ sender: Any?) { preview.pdfView.autoScales = true }
@@ -447,7 +510,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
-        case #selector(saveDocument(_:)), #selector(newFile(_:)): return folder != nil
+        case #selector(saveDocument(_:)), #selector(newFile(_:)), #selector(toggleTerminal(_:)), #selector(splitTerminal(_:)): return folder != nil
+        case #selector(nextTerminal(_:)): return terminal.hasSeveral && !middleSplit.splitViewItems[1].isCollapsed
         case #selector(compile(_:)): return !mainFiles.isEmpty
         case #selector(exportPDF(_:)), #selector(zoomInPDF(_:)), #selector(zoomOutPDF(_:)), #selector(fitPDF(_:)): return preview.pdfView.document != nil
         case #selector(toggleAuto(_:)): item.state = autoCompile ? .on : .off
@@ -514,6 +578,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDel
             add($0, "Zoom In PDF", #selector(zoomInPDF(_:)), "+", mine: true)
             add($0, "Zoom Out PDF", #selector(zoomOutPDF(_:)), "-", mine: true)
             add($0, "Fit PDF to Width", #selector(fitPDF(_:)), "0", mine: true)
+            $0.addItem(.separator())
+            add($0, "Show or Hide Terminal", #selector(toggleTerminal(_:)), "`", .control, mine: true)
+            add($0, "Split Terminal", #selector(splitTerminal(_:)), "\\", mine: true)
+            add($0, "Next Terminal", #selector(nextTerminal(_:)), "\u{F703}", [.command, .option], tag: 1, mine: true) // right arrow
+            add($0, "Previous Terminal", #selector(nextTerminal(_:)), "\u{F702}", [.command, .option], tag: -1, mine: true) // left arrow
             $0.addItem(.separator())
             add($0, "Show or Hide Files", #selector(NSSplitViewController.toggleSidebar(_:)), "s", [.command, .control])
             add($0, "Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])

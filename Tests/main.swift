@@ -30,6 +30,9 @@ let before = Project.snapshot(sources)
 try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 5)], ofItemAtPath: part.path)
 check(Project.snapshot(sources) != before, "snapshot notices a changed file")
 
+check(changeFolderCommand("/a b/it's $HOME") == #"cd '/a b/it'\''s $HOME'"#, "quotes a folder name for the shell")
+check(changeFolderCommand("/a\u{3}b") == nil && changeFolderCommand("/a\nb") == nil, "refuses control characters in a folder name")
+
 // Text
 let latin = folder.appendingPathComponent("latin.tex")
 try Data([0x63, 0x61, 0x66, 0xE9]).write(to: latin)

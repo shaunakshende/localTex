@@ -1,5 +1,6 @@
 """Tests for core.py. Run with: python build.py test"""
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -68,6 +69,10 @@ with tempfile.TemporaryDirectory(prefix="localTex-tests-") as temporary:
     issues = core.Issue.parse("note: x\nwarning: a.tex:3: Overfull\r\nwarning: a.tex:3: Overfull\r\nerror: sub dir/part:2: Undefined\nerror: C:\\x\\a.tex:4: Bad\nerror: halted\n")
     check(issues == [(False, "a.tex", 3, "Overfull"), (True, "sub dir/part", 2, "Undefined"), (True, "C:\\x\\a.tex", 4, "Bad")], "reads messages once each")
     check(issues[1].path(folder) == part, "finds the file when TeX leaves off .tex")
+
+    command = core.terminal_command(folder)
+    if command or not sys.platform.startswith("linux"):  # a Linux server may not have a terminal app
+        check(shutil.which(command[0]) is not None, "finds a terminal")
 
     def compile(path):
         core.output_folder(path).mkdir(parents=True, exist_ok=True)

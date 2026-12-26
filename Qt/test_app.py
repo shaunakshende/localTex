@@ -103,6 +103,12 @@ window.save()
 check(main.read_bytes() == PAGE.replace("Hello", "Hello hello").replace("\n", "\r\n").encode(), "keeps Windows line ends")
 wait(lambda: not window.process)
 
+# Uses a harmless program in place of a terminal, which writes down the folder it was started in.
+note = Path(temporary.name, "note.txt")
+core.terminal_command = lambda where: (sys.executable, ["-c", "import os, sys; open(sys.argv[1], 'w').write(os.getcwd())", str(note)])
+window.open_terminal(folder / "parts")
+check(wait(lambda: note.exists() and note.read_text()) and core.path_key(note.read_text()) == core.path_key(folder / "parts"), "opens a terminal in the right folder")
+
 window.show_file(folder / "p.png")
 check(not window.picture.pixmap().isNull() and editor.document_ is None, "shows a picture")
 window.show_file(core.pdf_for(main))

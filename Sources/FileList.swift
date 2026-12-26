@@ -32,6 +32,7 @@ final class FileList: NSScrollView, NSOutlineViewDataSource, NSOutlineViewDelega
     private var root: FileNode?
     private var isUpdating = false
     var onOpen: (URL) -> Void = { _ in }
+    var onTerminal: (URL) -> Void = { _ in }
     var isEdited: (URL) -> Bool = { _ in false }
 
     init() {
@@ -143,6 +144,7 @@ final class FileList: NSScrollView, NSOutlineViewDataSource, NSOutlineViewDelega
         menu.removeAllItems()
         guard root != nil else { return }
         menu.addItem(withTitle: "New File…", action: #selector(newFile), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Open in Terminal", action: #selector(openTerminal), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Show in Finder", action: #selector(showInFinder), keyEquivalent: "").target = self
     }
 
@@ -150,6 +152,11 @@ final class FileList: NSScrollView, NSOutlineViewDataSource, NSOutlineViewDelega
 
     @objc private func showInFinder() {
         if let clicked { NSWorkspace.shared.activateFileViewerSelecting([clicked.url]) }
+    }
+
+    /// The clicked folder, or the folder of the clicked file.
+    @objc private func openTerminal() {
+        if let clicked { onTerminal(clicked.isFolder ? clicked.url : clicked.url.deletingLastPathComponent()) }
     }
 
     @objc func newFile() {
