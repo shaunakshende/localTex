@@ -9,8 +9,23 @@ Everything stays on your computer.
 
 ## Download
 
-Get it from [the website](https://shaunakshende.github.io/localTex/) or [the releases page](https://github.com/shaunakshende/localTex/releases).
-You don't need the source code. To build it yourself, read on.
+| Your computer | Download |
+| --- | --- |
+| Mac with Apple silicon (M1 or newer) | [localTex-mac-apple-silicon.dmg](https://github.com/shaunakshende/localTex/releases/latest/download/localTex-mac-apple-silicon.dmg) |
+| Mac with an Intel processor | [localTex-mac-intel.dmg](https://github.com/shaunakshende/localTex/releases/latest/download/localTex-mac-intel.dmg) |
+| Windows 10 or later | [localTex-windows.zip](https://github.com/shaunakshende/localTex/releases/latest/download/localTex-windows.zip) |
+| Ubuntu 22.04 or later (Intel or AMD) | [localTex-ubuntu.deb](https://github.com/shaunakshende/localTex/releases/latest/download/localTex-ubuntu.deb) |
+
+You don't need the source code or anything else.
+
+The first time you open it:
+
+- **Mac** (macOS 13 or later): open the `.dmg` and drag localTex to Applications. Open it, click Done on the warning, then
+  go to System Settings > Privacy & Security and click Open Anyway.
+- **Windows**: extract the `.zip` and open `localTex.exe`. If there's a warning, click More info, then Run anyway.
+- **Ubuntu**: in your Downloads folder, run `sudo apt install ./localTex-ubuntu.deb`.
+
+To build it yourself, read on.
 
 ## Build on a Mac
 
